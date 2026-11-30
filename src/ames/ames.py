@@ -433,19 +433,10 @@ def extract_results(gen_i: int,
                     * seq2_maxalpha_penalty * seq2_maxstrand_penalty, 3)
         
         if args.agg_propensity:
-<<<<<<< HEAD
-            agg_penalty = seq_data["seq1"]["aggregation_propensity"]
-            if args.seq2:
-                agg_penalty *= seq_data["seq2"]["aggregation_propensity"]
-            penalty = round(penalty * agg_penalty, 3)
-
-        rfam_score = rfam_score_dict.get(meta_id, 0)
-        rfam_hit = rfam_hit_dict.get(meta_id, "-")
-=======
             penalty = round(penalty \
                 * seq_data["seq1"]["aggregation_propensity"] \
                 * seq_data["seq2"]["aggregation_propensity"], 3)
->>>>>>> f4073b4b8bdba21a27c4fe105afd4465b6eaf1b0
+
         
         #=============================== SCORING ===============================#
         score = scoring.score(ptm, 
@@ -460,9 +451,9 @@ def extract_results(gen_i: int,
         ############################################################################
         #>>>>>>>>>>>>>>>>>>>>>>>>>> TEMPLATE SCORING TEST >>>>>>>>>>>>>>>>>>>>>>>>>> 
         ############################################################################
-        if args.structure_template1 and args.sequence_template:
+        if args.structure_template1 and args.sequence_template1:
 
-            SEQID_CUTOFF = 0.5
+            SEQID_CUTOFF = args.seq1_min_seqid
 
             try:
                 tmscore = tmalign(pdb_txt, args.structure_template1).tmscore
@@ -473,7 +464,7 @@ def extract_results(gen_i: int,
 
             tm_score = 1 - (0.35 if tmscore <= 0.35 else tmscore) 
 
-            sequence_identity = seqid(seq_data["seq1"]["sequence"], args.sequence_template)
+            sequence_identity = seqid(seq_data["seq1"]["sequence"], args.sequence_template1)
 
             if sequence_identity >= SEQID_CUTOFF:
                 seq_id = sequence_identity 
