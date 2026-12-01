@@ -12,10 +12,6 @@ import pandas as pd
 from pathlib import Path
 from datetime import datetime
 
-# Ensure src/ is on sys.path so sibling modules are importable from any directory
-_src_dir = str(Path(__file__).resolve().parent)
-if _src_dir not in sys.path:
-    sys.path.insert(0, _src_dir)
 
 #AMES modules
 import pdb_contacts as pc
@@ -454,7 +450,7 @@ def extract_results(gen_i: int,
         ############################################################################
         if args.structure_template1 and args.sequence_template1:
 
-            SEQID_CUTOFF = args.seq1_min_seqid
+            SEQID_CUTOFF = 0.5 #args.seq1_min_seqid
 
             try:
                 tmscore = tmalign(pdb_txt, args.structure_template1).tmscore
@@ -473,7 +469,10 @@ def extract_results(gen_i: int,
                 seq_id = 0
                 penalty = penalty * sequence_identity**2 
 
-            score = 0.1*contact_density + 0.15*plddt + 0.15*ptm + 0.3*tm_score + 0.3*seq_id
+            if gen_i < 699:
+                score = 0.2*plddt + 0.2*ptm + 0.3*tm_score + 0.3*seq_id
+            else:
+                score = 0.1*contact_density + 0.15*plddt + 0.15*ptm + 0.3*tm_score + 0.3*seq_id
 
             score = round(score * penalty, 3)
 
