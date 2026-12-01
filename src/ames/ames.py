@@ -12,10 +12,6 @@ import pandas as pd
 from pathlib import Path
 from datetime import datetime
 
-# Ensure src/ is on sys.path so sibling modules are importable from any directory
-_src_dir = str(Path(__file__).resolve().parent)
-if _src_dir not in sys.path:
-    sys.path.insert(0, _src_dir)
 
 #AMES modules
 import pdb_contacts as pc
@@ -448,45 +444,8 @@ def extract_results(gen_i: int,
                               ligand_contact_density,
                               penalty
                               ) 
- 
-        ############################################################################
-        #>>>>>>>>>>>>>>>>>>>>>>>>>> TEMPLATE SCORING TEST >>>>>>>>>>>>>>>>>>>>>>>>>> 
-        ############################################################################
-        if args.structure_template1 and args.sequence_template1:
 
-            SEQID_CUTOFF = args.seq1_min_seqid
-
-            try:
-                tmscore = tmalign(pdb_txt, args.structure_template1).tmscore
-            except Exception as e:
-                tmscore = 1
-                print(f"tmalign failed: {e}")
-                print(args.structure_template1)
-
-            tm_score = 1 - (0.35 if tmscore <= 0.35 else tmscore) 
-
-            sequence_identity = seqid(seq_data["seq1"]["sequence"], args.sequence_template1)
-
-            if sequence_identity >= SEQID_CUTOFF:
-                seq_id = sequence_identity 
-            else:
-                seq_id = 0
-                penalty = penalty * sequence_identity**2 
-
-            score = 0.1*contact_density + 0.15*plddt + 0.15*ptm + 0.3*tm_score + 0.3*seq_id
-
-            score = round(score * penalty, 3)
-
-        else: 
-            tmscore = 0.0
-            sequence_identity = 0.0
-         
-        ############################################################################
-        #<<<<<<<<<<<<<<<<<<<<<<<<<< TEMPLATE SCORING TEST <<<<<<<<<<<<<<<<<<<<<<<<<<
-        ############################################################################
-
-
-        #<<<<<<<<<<<<<<<<<<<<<<<<<< Aggregation propensity Scoring test <<<<<<<<<<<<<<<<<<<<<<<<<<<
+        #=============================== SCORING ===============================#
 
         row_data = {
             'gndx': gen_i,
