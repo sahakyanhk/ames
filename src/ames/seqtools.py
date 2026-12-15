@@ -1,15 +1,19 @@
+import os
 import json
 import typing as T
 from pathlib import Path
 from collections import Counter
 from itertools import product
 import numpy as np
+import subprocess 
+import shutil
 
 import logging
 
 logger = logging.getLogger(__name__)
 
-
+MMSEQS_PATH = Path(__file__).parent / "bin" / "mmseqs"
+MUSCLE_PATH = Path(__file__).parent / "bin" / "muscle5"
 
 def fasta2dict(fasta_path: str) -> dict:
 
@@ -209,7 +213,7 @@ class Seqstat:
             return  round(float(ngram_energy), 3)
 
 
-    def shannon_entropy(self, sequence: str, k: int = 1, normalyze: bool = True) -> float:
+    def shannon_entropy(self, sequence: str, k: int = 1, normalyze: bool = True, alphabet_size = 20) -> float:
 
         """Calculate entropy of overlapping k-mers, in bits."""
         
@@ -229,6 +233,33 @@ class Seqstat:
             for count in counts.values()
         )
         if normalyze:
-            entropy /= np.log2(k * 20 if self.seqtype == "protein" else k * 4)
+            entropy /= np.log2(k * alphabet_size)
         return round(float(entropy), 3)
-    
+
+
+def mmseqs2(input_fasta, output_fasta, prefix="clust", min_seq_id=0.5, cov=0.8):
+    tmp = Path("_tmp_").resolve()
+    prefix = tmp / prefix
+    tmp.mkdir()
+
+    try:
+        subprocess.run(
+            [str(MMSEQS_PATH), "easy-cluster", input_fasta, str(prefix),
+             str(tmp / "work"),
+             "--min-seq-id", str(min_seq_id), "-c", str(cov), "--cov-mode", "0"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        )
+        shutil.move(f"{prefix}_rep_seq.fasta", output_fasta)
+    finally:
+        shutil.rmtree(tmp)
+
+
+def muscle(input_fasta, output_fasta):
+    subprocess.run(
+        [str(MUSCLE_PATH), "-align", input_fasta, "-output", output_fasta],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )

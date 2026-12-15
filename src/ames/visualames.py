@@ -2,25 +2,17 @@
 
 import argparse
 import warnings
-import os, re, sys
+import os, re
 import pandas as pd
-import numpy as np
 import json
 import ast
 import warnings
-from pathlib import Path
 from tqdm import tqdm
 import matplotlib.pyplot as plt
 from amestools import DATA_DIR
 
-# Ensure src/ is on sys.path so sibling modules are importable from any directory
-_src_dir = str(Path(__file__).resolve().parent)
-if _src_dir not in sys.path:
-    sys.path.insert(0, _src_dir)
-
 from amestools import read_header, decompress_str
-from pdbutils import extract_backbone
-from seqtools import Seqstat
+from seqtools import Seqstat, mmseqs2, muscle
 
 
 def select_cols(df, cols, name="dataframe"):
@@ -36,6 +28,13 @@ parser.add_argument('-l', '--log', type=str, help='log file name', default='prog
 parser.add_argument('-o', '--outdir', type=str, help='output directory name')
 parser.add_argument('-b', '--start', type=int, help='first point to read from trajectory', default=0)
 parser.add_argument('-e', '--end', type=int, help='last point to read from trajectory', default=99999999)
+
+parser.add_argument('--extract_msa', action='store_true', help='extract sequences for MSA')
+parser.add_argument('--msa_gndx_b', type=int, help='generation start used make MSA', default=0)
+parser.add_argument('--msa_gndx_e', type=int, help='generation end used make MSA', default=99999999)
+parser.add_argument('--msa_plddt', type=int, help='minimum pLDDT for a protein to use in MSA', default=0.65)
+parser.add_argument('--msa_ptm', type=int, help='minimum pTM for a protein to use in MSA', default=0.5)
+
 
 parser.add_argument('--reseqstat', action='store_true', )
 parser.add_argument('--noplots', action='store_false', )
@@ -101,7 +100,7 @@ def extract_lineage(log) -> pd.DataFrame:
 
     lineage_cols = ["gndx", "lndx", "id", "mutation", "beta", "evolrate",
                     "plddt", "ptm", "iplddt", "iptm", "cd", "lcd",
-                    "n_atoms", "n_clashes", "clashscore", "rfam_score", "rfam_hit", "score", 
+                    "n_atoms", "n_clashes", "clashscore",  "score", 
                     "seqid", "tmscore", "seq1", "seq1_ss", "seq1_len", "seq1_stat", "agg_propensity", "entropy"]
     if simparam["seq2"]:
         lineage_cols += ["seq2", "seq2_ss", "seq2_len", "seq2_stat"]
@@ -109,9 +108,19 @@ def extract_lineage(log) -> pd.DataFrame:
     return select_cols(lineage, lineage_cols, "lineage")
 
 
-def extract_sequences(log):
-    fasta  = "fasta"
-    return fasta
+def extract_sequences(log, outpath, gndx_s = 0, gndx_e = 99999999, seq_plddt = 0.7, seq_ptm = 0.7) -> None:
+
+    filtered_log = log[(log["gndx"] > gndx_s) & (log["gndx"] < gndx_e)]
+    filtered_log = filtered_log[(filtered_log["plddt"] > seq_plddt) & (filtered_log["ptm"] > seq_ptm)]
+    filtered_log = filtered_log.drop_duplicates(subset="seq1", keep="first")
+    outpath = str(outpath)
+    if not outpath.endswith(".fasta"):
+        outpath += ".fasta"
+
+    with open(outpath, "w") as handle:
+        for seq_id, sequence in zip(filtered_log["id"], filtered_log["seq1"]):
+            handle.write(f">{seq_id}\n{sequence}\n")
+
 
 #======================= extract structures and make traj =======================#
 
@@ -123,8 +132,10 @@ def extract_structures(log, outdir) -> None:
     
     decoded_frames = []
 
-    for id, compressed_structure in zip(log.gndx[1:], log.structure[1:]):
-
+    for id, compressed_structure in zip(log.gndx, log.structure):
+        if pd.isna(compressed_structure) or compressed_structure == "init_gen":
+            continue
+        
         try:
 
             structure_txt = decompress_str(compressed_structure)
@@ -421,18 +432,27 @@ lineage.to_csv(os.path.join(outdir, 'lineage.tsv'), sep='\t', index=False, heade
 
 
 if args.nostr:
-    print("#============ extracting structures ==+=========#", end="\r")
+    print("#============ extracting structures ==+=========#")
     extract_structures(lineage, outdir)
 
 
 if args.noplots:
-    print("#=========== preparing summary plots ============#", end="\r")
+    print("#=========== preparing summary plots ============#")
     make_summary_plot(log, bestlog, lineage, simparam)
     make_lineage_summary(lineage, simparam)
 
-    print("#============ preparing other plots =============#", end="\r")
+    print("#============ preparing other plots =============#")
     make_plots(log, bestlog, lineage)
 
+if args.extract_msa:
+    print("#============ extracting sequences for MSA =======#")
+    extract_sequences(log, os.path.join(outdir, 'sequences.fasta'), 
+                      gndx_s=args.msa_gndx_b, gndx_e=args.msa_gndx_e, 
+                      seq_plddt=args.msa_plddt, seq_ptm=args.msa_ptm)
+    print("#================= clustering =================#")
+    mmseqs2(os.path.join(outdir, 'sequences.fasta'), os.path.join(outdir, 'sequences_clust.fasta'), min_seq_id = 0.8, cov = 0.8)
+    print("#================== aligning ==================#")
+    muscle(os.path.join(outdir, 'sequences_clust.fasta'), os.path.join(outdir, 'sequences_clust_msa.fasta'))
 
 if not args.nostr:
     os.remove("/tmp/tmp_progress_nopdb.log")
