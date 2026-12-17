@@ -166,7 +166,7 @@ def fold_evolution_simulator() -> None:
         #predict data for the new batch        
         for headers, sequence_data_batch in batched_sequence_data:
             
-            if args.engine in ["af3", "of3", "esmfold", "esmfold2"]:
+            if args.engine in ["af3", "of3", "esmfold", "esmfold2", "simplefold2"]:
                 structure_predictor_ouptut = structure_predictor(sequence_data_batch)  # type: ignore
 
             elif args.engine == "simulacrum":
@@ -564,6 +564,9 @@ else:
 if args.engine == "esmfold2":
     from engines.esmfold2_runner import esmfold2_runner as structure_predictor
 
+elif args.engine == "simplefold2":
+    from engines.simplefold2 import simplefold2_runner as structure_predictor
+
 elif args.engine == "af3":
     from engines.alphafold3_runner import af3_runner as structure_predictor
 
@@ -577,7 +580,7 @@ elif args.engine == "simulacrum":
     from engines.simulacra import fold_evolution_simulacrum
 
 else:
-    raise ValueError("Unknown engine, available options are: af3, of3, esmfold, simulacrum")
+    raise ValueError("Unknown engine, available options are: af3, of3, esmfold, esmfold2, simplefold2, simulacrum")
 
 def main() -> None:
     """Console entry point (`ames`). The setup above runs at import."""

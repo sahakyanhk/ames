@@ -2,7 +2,7 @@
 """Standalone structure prediction for AMES.
 
 Reads protein/nucleic/ligand queries from FASTA or JSON, predicts a structure
-with a selectable engine (esmfold2 by default, alphafold3 alternative) and
+with a selectable engine (esmfold2 by default) and
 writes the top structure plus confidence metrics for each query.
 
 This script only *reuses* the AMES engine code (the engine runner modules,
@@ -59,6 +59,7 @@ _NUCLEIC_ALPHABET = set("ACGTUN")
 # accepted --engine values mapped to the canonical runner key used in ames.py
 ENGINE_ALIASES = {
     "esmfold2": "esmfold2",
+    "simplefold2": "simplefold2",
     "alphafold3": "af3", "af3": "af3",
     "openfold3": "of3", "of3": "of3",
 }
@@ -240,6 +241,15 @@ def load_predictor(engine: str, num_diffusion: int):
 
         def predict(chains, name):
             structures, plddts, ptms, iptms = of3_runner(chains)
+            return structures[0], plddts[0], ptms[0], iptms[0]
+
+        return predict
+
+    if engine == "simplefold2":
+        from engines.simplefold2 import simplefold2_runner
+
+        def predict(chains, name):
+            structures, plddts, ptms, iptms = simplefold2_runner(chains, num_samples=num_diffusion)
             return structures[0], plddts[0], ptms[0], iptms[0]
 
         return predict
