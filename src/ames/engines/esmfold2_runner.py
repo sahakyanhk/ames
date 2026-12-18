@@ -15,7 +15,7 @@ from pdbutils import cif2pdb
 
 inp_type = {'protein': ProteinInput, 'dna': DNAInput, 'rna': RNAInput, 'ligand': LigandInput}
 
-model = EsmFold2Model.from_pretrained("biohub/ESMFold2").cuda().eval()
+model = EsmFold2Model.from_pretrained("biohub/ESMFold2.1").cuda().eval()
 
 def ames_to_esmfold2(seq_data_list) -> list[list[dict]]:
     

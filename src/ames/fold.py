@@ -42,10 +42,6 @@ import argparse
 from pathlib import Path
 from contextlib import redirect_stdout
 
-# Ensure src/ is on sys.path so sibling AMES modules are importable from anywhere
-_src_dir = str(Path(__file__).resolve().parent)
-if _src_dir not in sys.path:
-    sys.path.insert(0, _src_dir)
 
 from seqtools import fasta2dict
 import pdb_contacts as pc

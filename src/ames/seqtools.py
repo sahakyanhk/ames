@@ -238,8 +238,9 @@ class Seqstat:
 
 
 def mmseqs2(input_fasta, output_fasta, prefix="clust", min_seq_id=0.5, cov=0.8):
-    tmp = Path("_tmp_").resolve()
+    tmp = Path("_tmp_")
     prefix = tmp / prefix
+    
     tmp.mkdir()
 
     try:
